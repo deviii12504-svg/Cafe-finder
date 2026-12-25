@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="CafeFinder — find real cafés near you or in any area or city, using free OpenStreetMap data." />
+  <title>CafeFinder — Find your next favourite café</title>
+
+  <!-- PWA: installable app (relative paths, works from any subpath) -->
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#3b2314" />
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <!-- iOS home-screen app -->
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="CafeFinder" />
+
+  <!-- Fonts (free, Google Fonts) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet (free, open source) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+
+  <!-- Your styles: edit style.css -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#" aria-label="CafeFinder home">
+      <span class="brand-mark" aria-hidden="true">☕</span>
+      <span>Cafe<em>Finder</em></span>
+    </a>
+    <p class="header-note">Real cafés · OpenStreetMap data · Always free</p>
+    <button id="install-btn" class="btn btn-install" type="button" hidden>
+      <span aria-hidden="true">⬇</span> Install app
+    </button>
+  </header>
+
+  <!-- Install help (shown when not already installed) -->
+  <div id="install-banner" class="install-banner" hidden>
+    <img src="icon-192.png" alt="" width="44" height="44" />
+    <div class="install-banner-text">
+      <p class="install-banner-title">Get CafeFinder as an app ☕</p>
+      <p id="install-banner-body" class="install-banner-body"></p>
+    </div>
+    <button id="install-banner-action" class="btn btn-primary btn-small" type="button" hidden>Install</button>
+    <button id="install-banner-close" class="install-banner-close" type="button" aria-label="Dismiss install tip">✕</button>
+  </div>
+
+  <div id="offline-banner" class="offline-banner" role="status" hidden>
+    You're offline — showing what's saved on this device. Fresh café search needs a connection.
+  </div>
+
+  <main>
+    <!-- ======================= HERO + SEARCH ======================= -->
+    <section class="hero">
+      <p class="eyebrow">Slow mornings, good coffee</p>
+      <h1>Find a café worth<br />lingering in.</h1>
+      <p class="hero-sub">
+        Search any area or city, or let CafeFinder look around you.
+        Every café below is a real place from OpenStreetMap — no paid APIs, no sign-up.
+      </p>
+
+      <form id="search-form" class="search-card" autocomplete="off">
+        <label class="field field-grow">
+          <span class="field-label">Area or city</span>
+          <input
+            id="search-input"
+            type="search"
+            name="place"
+            placeholder="Try “Connaught Place, Delhi” or “Hauz Khas, Delhi”"
+            aria-label="Search cafés by area or city"
+          />
+        </label>
+
+        <label class="field field-radius">
+          <span class="field-label">Within</span>
+          <select id="radius-select" aria-label="Search radius">
+            <option value="1000">1 km</option>
+            <option value="2000" selected>2 km</option>
+            <option value="3000">3 km</option>
+            <option value="5000">5 km</option>
+          </select>
+        </label>
+
+        <div class="search-actions">
+          <button id="search-btn" class="btn btn-primary" type="submit">Search cafés</button>
+          <button id="near-me-btn" class="btn btn-secondary" type="button">
+            <span aria-hidden="true">◎</span> Near me
+          </button>
+        </div>
+      </form>
+
+      <div class="chips" aria-label="Popular places to try">
+        <span class="chips-label">Try:</span>
+        <button type="button" class="chip" data-place="Connaught Place, New Delhi">Connaught Place, Delhi</button>
+        <button type="button" class="chip" data-place="Hauz Khas Village, New Delhi">Hauz Khas, Delhi</button>
+        <button type="button" class="chip" data-place="Khan Market, New Delhi">Khan Market, Delhi</button>
+        <button type="button" class="chip" data-place="Indiranagar, Bengaluru">Indiranagar, Bengaluru</button>
+        <button type="button" class="chip" data-place="Bandra West, Mumbai">Bandra, Mumbai</button>
+        <button type="button" class="chip" data-place="Koregaon Park, Pune">Koregaon Park, Pune</button>
+        <button type="button" class="chip" data-place="Jubilee Hills, Hyderabad">Jubilee Hills, Hyderabad</button>
+        <button type="button" class="chip" data-place="Alwarpet, Chennai">Alwarpet, Chennai</button>
+      </div>
+    </section>
+
+    <!-- ======================= RESULTS + MAP ======================= -->
+    <section class="finder" aria-label="Café results and map">
+      <div class="results-panel">
+        <div class="results-head">
+          <div>
+            <h2 id="results-title">Cafés</h2>
+            <p id="status" class="status" role="status" aria-live="polite">Loading cafés…</p>
+          </div>
+          <label class="sort-field">
+            <span class="field-label">Sort</span>
+            <select id="sort-select" aria-label="Sort cafés">
+              <option value="distance" selected>Nearest first</option>
+              <option value="name">Name A–Z</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="filter-field">
+          <span class="sr-only">Filter these results by name</span>
+          <input id="filter-input" type="search" placeholder="Filter these results by name…" />
+        </label>
+
+        <div class="filter-chips" role="group" aria-label="Café filters">
+          <button type="button" class="filter-chip" data-filter="favourites" aria-pressed="false">♥ Favourites</button>
+          <button type="button" class="filter-chip" data-filter="openNow" aria-pressed="false">Open now</button>
+          <button type="button" class="filter-chip" data-filter="wifi" aria-pressed="false">Wi-Fi</button>
+          <button type="button" class="filter-chip" data-filter="outdoor" aria-pressed="false">Outdoor seating</button>
+          <button type="button" class="filter-chip" data-filter="wheelchair" aria-pressed="false">Step-free access</button>
+        </div>
+        <p class="filter-note">Filters only use details cafés actually list on OpenStreetMap — if a café doesn't list Wi-Fi or hours, it won't match that filter.</p>
+
+        <div id="cafe-list" class="cafe-list"></div>
+
+        <div id="empty-state" class="empty-state" hidden>
+          <p class="empty-title">No cafés found here yet</p>
+          <p id="empty-state-body">OpenStreetMap may not have cafés mapped in this exact spot. Try a wider radius or a nearby area.</p>
+        </div>
+      </div>
+
+      <div class="map-panel">
+        <div id="map" aria-label="Interactive map of cafés"></div>
+        <p class="map-note">
+          Tap a pin or a card to see a café. Directions open in your Maps app (free, walking route).
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>
+      CafeFinder · Map &amp; café data ©
+      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>,
+      place search by Nominatim, café search by Overpass API. All free and open.
+    </p>
+  </footer>
+
+  <!-- Leaflet (free, open source) -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Your logic: edit script.js -->
+  <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#3b2314" />
+  <title>CafeFinder — You're offline</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
+  <style>
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center;
+      font-family: Georgia, "Times New Roman", serif; color: #3b2314;
+      background: #fff8ec; padding: 24px; box-sizing: border-box; text-align: center;
+    }
+    .card {
+      max-width: 420px; background: #fffdf8; border: 1px solid #e7d7bd;
+      border-radius: 24px; padding: 36px 28px;
+      box-shadow: 0 18px 45px rgba(59, 35, 20, 0.14);
+    }
+    img { width: 96px; height: 96px; border-radius: 24px; }
+    h1 { font-size: 30px; margin: 18px 0 10px; }
+    p { font-family: system-ui, sans-serif; color: #5a3a22; line-height: 1.55; margin: 0 0 22px; }
+    a {
+      display: inline-block; background: #3b2314; color: #fff8ec; text-decoration: none;
+      font-family: system-ui, sans-serif; font-weight: 700; border-radius: 14px; padding: 13px 22px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <img src="icon-192.png" alt="CafeFinder coffee cup icon" />
+    <h1>You're offline ☕</h1>
+    <p>CafeFinder needs a connection to load fresh cafés from OpenStreetMap.
+       Your saved favourites are still on this device — reconnect and try again.</p>
+    <a href="./index.html">Try again</a>
+  </div>
+</body>
+</html>
