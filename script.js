@@ -18,8 +18,10 @@ const CONFIG = {
   maxResults: 60,
   // Overpass mirrors, tried in order if one is busy.
   overpassEndpoints: [
-    "https://overpass-api.de/api/interpreter",
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+    "https://overpass-api.de/api/interpreter",
   ],
   nominatimEndpoint: "https://nominatim.openstreetmap.org/search",
 };
@@ -358,19 +360,26 @@ async function fetchCafes(lat, lon, radiusMeters) {
     );
     out center tags;`;
 
-  let lastError = null;
-  for (const endpoint of CONFIG.overpassEndpoints) {
-    try {
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
-        body: "data=" + encodeURIComponent(query),
-      });
-      if (!res.ok) throw new Error(`Overpass responded ${res.status}`);
-      const data = await res.json();
-      return parseCafes(data.elements || [], { lat, lon });
-    } catch (err) {
-      lastError = err; // try the next mirror
+  // Try every mirror, then one more round after a short pause —
+  // the free Overpass servers get overloaded in bursts.
+  for (let round = 0; round < 2; round++) {
+    if (round > 0) await new Promise((r) => setTimeout(r, 2000));
+    for (const endpoint of CONFIG.overpassEndpoints) {
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 40000);
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+          body: "data=" + encodeURIComponent(query),
+          signal: controller.signal,
+        }).finally(() => clearTimeout(timer));
+        if (!res.ok) throw new Error(`Overpass responded ${res.status}`);
+        const data = await res.json();
+        return parseCafes(data.elements || [], { lat, lon });
+      } catch (err) {
+        // try the next mirror
+      }
     }
   }
   throw new Error(

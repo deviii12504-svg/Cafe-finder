@@ -9,7 +9,7 @@
    Bump CACHE_VERSION whenever you change the app files.
    ============================================================ */
 
-const CACHE_VERSION = "v1";
+const CACHE_VERSION = "v2";
 const SHELL_CACHE = `cafefinder-shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `cafefinder-runtime-${CACHE_VERSION}`;
 
@@ -32,6 +32,8 @@ const NETWORK_ONLY_HOSTS = [
   "nominatim.openstreetmap.org",
   "overpass-api.de",
   "overpass.kumi.systems",
+  "overpass.private.coffee",
+  "maps.mail.ru",
 ];
 
 // Hosts safe for stale-while-revalidate (static assets / tiles).
